@@ -164,7 +164,7 @@ iframe{width:100%;height:520px;border:none;display:block;background:#F1F5F9}
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 var MODES = [
   {lb:'Ch\u00e8ques',      cl:'#DBEAFE', tx:'#1E40AF', pj:1},
@@ -637,13 +637,45 @@ function genBordereau(){
   w.document.close(); w.onload=function(){ try{w.focus();}catch(e){} w.print(); };
 }
 function downloadBordereau(){
-  if(typeof html2pdf==='undefined'){ alert('Le téléchargement PDF nécessite une connexion internet (la 1re fois). En attendant, utilisez le bouton Imprimer puis « Enregistrer en PDF ».'); return; }
+  if(!window.jspdf || !window.jspdf.jsPDF){ alert('Le téléchargement PDF nécessite une connexion internet la 1re fois. En attendant : bouton Imprimer, puis décochez « En-têtes et pieds de page ».'); return; }
   var v=_brdVals();
-  var cont=document.createElement('div');
-  cont.style.position='fixed'; cont.style.left='-10000px'; cont.style.top='0'; cont.style.width='277mm'; cont.style.background='#fff'; cont.style.padding='4mm';
-  cont.innerHTML=bordereauContent(v.dr,v.df,v.nb,v.mt);
-  document.body.appendChild(cont);
-  html2pdf().set({ margin:6, filename:'Bordereau_transmission.pdf', image:{type:'jpeg',quality:0.98}, html2canvas:{scale:2,backgroundColor:'#ffffff'}, jsPDF:{unit:'mm',format:'a4',orientation:'landscape'} }).from(cont).save().then(function(){ cont.remove(); }).catch(function(){ cont.remove(); });
+  var mt=(v.mt||'').replace(/[  ]/g,' ');
+  var jsPDF=window.jspdf.jsPDF;
+  var doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  function cell(x,y,w,h,txt,o){ o=o||{};
+    if(o.fill){ doc.setFillColor(238,241,245); doc.rect(x,y,w,h,'FD'); } else { doc.setDrawColor(0); doc.rect(x,y,w,h); }
+    doc.setFont('helvetica', o.bold?'bold':'normal'); doc.setFontSize(o.size||9.5); doc.setTextColor(0,0,0);
+    var ty=y+h/2+1.4;
+    if(o.center){ doc.text(String(txt==null?'':txt), x+w/2, ty, {align:'center'}); } else { doc.text(String(txt==null?'':txt), x+2.5, ty); }
+  }
+  var M=12, W=273;
+  doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(0,0,0); doc.text('SEPA', M, 13);
+  cell(M,15,W,9,'BORDEREAU DE TRANSMISSION',{bold:true,center:true,size:14});
+  cell(M,24,W,8,"REMETTANT TITULAIRE D'UN COMPTE DE DEPOT DE FONDS AU TRESOR",{bold:true,center:true,size:10});
+  var LW=133, RX=M+140, lblW=72, valW=LW-lblW;
+  var y=37;
+  cell(M,y,LW,8,'REMETTANT',{bold:true,fill:true}); cell(RX,y,LW,8,'DESTINATAIRE',{bold:true,fill:true}); y+=8;
+  cell(M,y,lblW,8,"ORGANISME DONNEUR D'ORDRE",{bold:true,fill:true,size:9}); cell(M+lblW,y,valW,8,'PERISCOLAIRE',{center:true,size:9});
+  cell(RX,y,lblW,8,'NOM',{bold:true,fill:true,size:9}); cell(RX+lblW,y,valW,8,'PERISCOLAIRE',{center:true,size:9}); y+=8;
+  cell(M,y,lblW,8,'COMPTE A MOUVEMENTER',{bold:true,fill:true,size:9}); cell(M+lblW,y,valW,8,'FR76 1007 1770 0000 0020 0235 876',{center:true,size:8.3});
+  cell(RX,y,lblW,8,'COMPTE BDF',{bold:true,fill:true,size:9}); cell(RX+lblW,y,valW,8,'FR57 3000 1005 25A7 7400 0000 030',{center:true,size:8.3}); y+=8;
+  cell(RX,y,lblW,8,'TYPE DE PRELEVEMENT SEPA',{bold:true,fill:true,size:8.6}); cell(RX+lblW,y,valW,8,'RCUR',{center:true,size:9});
+  var y2=66;
+  cell(M,y2,lblW,8,'IDENTIFIANT CREANCIER SEPA',{bold:true,fill:true,size:8.8}); cell(M+lblW,y2,valW,8,'FR95ZZZ867129',{center:true,size:9}); y2+=8;
+  cell(M,y2,lblW,8,'DATE DE REGLEMENT',{bold:true,fill:true,size:9}); cell(M+lblW,y2,valW,8,v.dr,{center:true,size:9});
+  var y3=90, cw=W/3;
+  cell(M,y3,cw,8,"TYPE D'OPERATION",{bold:true,fill:true,center:true,size:10});
+  cell(M+cw,y3,cw,8,'NOMBRE',{bold:true,fill:true,center:true,size:10});
+  cell(M+2*cw,y3,cw,8,'MONTANT CUMULE EN EUROS',{bold:true,fill:true,center:true,size:10}); y3+=8;
+  cell(M,y3,cw,9,'PRELEVEMENT',{center:true}); cell(M+cw,y3,cw,9,v.nb,{center:true}); cell(M+2*cw,y3,cw,9,mt,{center:true});
+  doc.setFont('helvetica','bold'); doc.setFontSize(11);
+  doc.text('FICHIER REMIS LE :     '+(v.df||''), M, 118);
+  doc.text('SIGNATURE ET CACHET DU REMETTANT :', M, 128);
+  var sigW=46, sigH=sigW*257/300;
+  try{ doc.addImage(SIG_B64,'PNG', M+2, 131, sigW, sigH); }catch(e){}
+  doc.setFont('helvetica','italic'); doc.setFontSize(9);
+  doc.text('A CONSERVER PAR LES SERVICES DE LA DIRECTION GENERALE DES FINANCES PUBLIQUES', M, 131+sigH+6);
+  doc.save('Bordereau_transmission.pdf');
 }
 
 
