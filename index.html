@@ -11280,15 +11280,15 @@ function nxInscritsHtml(){
       </div>
     </div>`;
   html += `<div style="margin-top:8px;background:var(--s3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;">
-    ${cntRow('👧','<b>Enfants en plus</b> (grands frères/sœurs venus en plus)', nxExtra, 'nxExtraChange')}
-    ${cntRow('👪','<b>Accompagnants</b> (adultes venus avec les enfants)', nxAdults, 'nxAdultsChange')}
+    ${cntRow('👦','<b>Grands frères / grandes sœurs</b> (enfants venus en plus)', nxExtra, 'nxExtraChange')}
+    ${cntRow('👩‍👧','<b>Parents</b> (adultes présents)', nxAdults, 'nxAdultsChange')}
     <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
       <span style="font-size:12px;color:var(--t2);">🎄 <b>Total enfants présents</b></span>
       <span style="font-weight:800;font-family:'DM Mono',monospace;font-size:20px;color:var(--green);">${grandTotal}</span>
     </div>
-    <div style="font-size:10.5px;color:var(--t3);margin-top:4px;line-height:1.4;">Enfants = ${totalP} pointé(s) + ${nxExtra} en plus &nbsp;·&nbsp; 👪 ${nxAdults} accompagnant(s)</div>
+    <div style="font-size:10.5px;color:var(--t3);margin-top:4px;line-height:1.4;">Enfants = ${totalP} pointé(s) + ${nxExtra} grand(s) frère(s)/sœur(s) &nbsp;·&nbsp; 👩‍👧 ${nxAdults} parent(s)</div>
     <div style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--border);display:flex;align-items:center;justify-content:space-between;">
-      <span style="font-size:11.5px;color:var(--t3);">👥 Total personnes (enfants + accompagnants)</span>
+      <span style="font-size:11.5px;color:var(--t3);">👥 Total personnes (enfants + parents)</span>
       <span style="font-weight:800;font-family:'DM Mono',monospace;font-size:15px;color:var(--t2);">${grandTotal + nxAdults}</span>
     </div>
   </div>`;
