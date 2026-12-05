@@ -11189,7 +11189,10 @@ function renderNoelEnfants(){
 
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
     <button class="stg-mini-btn" onclick="nxRefreshCounts()" ${on?'':'disabled'}>🔄 Rafraîchir la liste</button>
-    <button class="stg-mini-btn" onclick="nxPrint()" ${on?'':'disabled'}>🖨 Imprimer la feuille de pointage</button>
+    <button class="stg-mini-btn" onclick="nxPrint()" ${on?'':'disabled'}>🖨 Imprimer les feuilles (1 par créneau)</button>
+  </div>
+  <div style="margin-top:10px;background:rgba(0,255,136,0.07);border:1px solid rgba(0,255,136,0.25);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--t2);line-height:1.6;">
+    <b style="color:var(--green);">✅ Pointage le jour J — où cliquer :</b> dans la liste « 🧒 Enfants inscrits » ci-dessus, chaque enfant a un bouton <b>⬜ Pointer</b> à gauche de son nom. Touchez-le quand l'enfant arrive → il passe en <b style="color:var(--green);">✅ Présent</b> (re-touchez pour annuler). Les noms sont classés <b>par ordre alphabétique</b> dans chaque créneau.
   </div>
   ${(on && !nxData.scriptV2)?`<div style="margin-top:14px;background:rgba(242,165,22,0.1);border:1px solid rgba(242,165,22,0.4);border-radius:10px;padding:11px 13px;font-size:12px;color:var(--gold);line-height:1.6;">
     <div style="font-weight:800;margin-bottom:4px;">⚙️ Avant d'envoyer le lien aux familles — mets à jour le « moteur » une fois</div>
@@ -11209,6 +11212,10 @@ function renderNoelEnfants(){
   `;
 }
 
+function nxSortNoms(a,b){
+  return (String(a.nom||'').localeCompare(String(b.nom||''),'fr',{sensitivity:'base'})
+       || String(a.prenom||'').localeCompare(String(b.prenom||''),'fr',{sensitivity:'base'}));
+}
 function nxInscritsHtml(){
   if(!nxInscrits.length) return `<div class="section-title" style="margin-top:18px;">🧒 Enfants inscrits</div><div style="color:var(--t3);font-size:13px;padding:6px 2px;">Aucune inscription pour l'instant — cliquez « 🔄 Rafraîchir la liste ».</div>`;
   const v2 = !!nxData.scriptV2;
@@ -11260,7 +11267,7 @@ function nxInscritsHtml(){
   if(!v2) html += `<div style="font-size:11px;color:var(--t2);background:rgba(0,255,136,0.07);border:1px solid rgba(0,255,136,0.25);border-radius:8px;padding:7px 10px;margin:4px 0 2px;line-height:1.5;">✅ Touchez <b>⬜ Pointer</b> quand un enfant arrive : c'est enregistré <b>sur cet appareil</b> (rien à installer, ça reste même si vous fermez l'appli).</div>`;
   html += dupBanner;
   NX_SLOTS.forEach(s=>{
-    const list = confirmes.filter(e=>e.creneau===s.i);
+    const list = confirmes.filter(e=>e.creneau===s.i).sort(nxSortNoms);
     if(!list.length) return;
     const p = list.filter(e=>e.present).length;
     html += `<div style="margin-top:10px;font-weight:800;color:var(--green);font-size:13px;">🕐 ${s.l} <span style="color:var(--t3);font-weight:600;">· ${list.length}/${NX_CAP} · présents ${p}</span></div>`;
@@ -11270,7 +11277,7 @@ function nxInscritsHtml(){
     html += `<div class="section-title" style="margin-top:18px;color:var(--gold);">⏳ Liste d'attente · ${attente.length}</div>`;
     html += `<div style="font-size:11px;color:var(--t3);margin:0 0 4px 2px;">Quand une place se libère (suppression d'un inscrit), cliquez « ⬆️ Confirmer » pour faire passer la personne aux inscrits.</div>`;
     NX_SLOTS.forEach(s=>{
-      const list = attente.filter(e=>e.creneau===s.i);
+      const list = attente.filter(e=>e.creneau===s.i).sort(nxSortNoms);
       if(!list.length) return;
       html += `<div style="margin-top:8px;font-weight:700;color:var(--gold);font-size:12px;">🕐 Créneau souhaité : ${s.l} · ${list.length}</div>`;
       list.forEach(e=>{ html += rowHtml(e,'wait'); });
@@ -11358,35 +11365,55 @@ function nxPrint(){
   const e2=s=>String(s==null?'':s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
   const confirmes = nxInscrits.filter(e=> (e.statut||'inscrit')!=='attente');
   const attente   = nxInscrits.filter(e=> (e.statut||'inscrit')==='attente');
-  let body='';
-  NX_SLOTS.forEach(s=>{
-    const list=confirmes.filter(e=>e.creneau===s.i);
-    body+='<h2>Créneau '+s.l+' <span class="n">('+list.length+'/'+NX_CAP+')</span></h2>';
-    if(!list.length){ body+='<p class="vide">Aucune inscription.</p>'; return; }
-    body+='<table><thead><tr><th>#</th><th>Nom</th><th>Prénom</th><th>Né(e) le</th><th>Téléphone</th><th class="p">Présent</th></tr></thead><tbody>';
-    list.forEach((e,i)=>{ body+='<tr><td>'+(i+1)+'</td><td>'+e2(e.nom)+'</td><td>'+e2(e.prenom)+'</td><td>'+e2(nxFmtDDN(e.ddn))+'</td><td>'+e2(e.tel)+'</td><td class="p">'+(e.present?'✔':'☐')+'</td></tr>'; });
-    body+='</tbody></table>';
-  });
-  if(attente.length){
-    body+='<h2 style="background:#8a5a00;">Liste d\'attente <span class="n">('+attente.length+')</span></h2>';
-    body+='<table><thead><tr><th>#</th><th>Nom</th><th>Prénom</th><th>Né(e) le</th><th>Téléphone</th><th>Créneau souhaité</th></tr></thead><tbody>';
-    attente.forEach((e,i)=>{ const sl=(NX_SLOTS.find(x=>x.i===e.creneau)||{}).l||''; body+='<tr><td>'+(i+1)+'</td><td>'+e2(e.nom)+'</td><td>'+e2(e.prenom)+'</td><td>'+e2(nxFmtDDN(e.ddn))+'</td><td>'+e2(e.tel)+'</td><td>'+e2(sl)+'</td></tr>'; });
-    body+='</tbody></table>';
-  }
   const total=confirmes.length;
+  // Une feuille (page) PAR CRÉNEAU — noms triés par ordre alphabétique
+  const pageHdr = sousTitre => '<div class="hdr"><div class="t1">🎄 Noël des enfants — Feuille de pointage</div>'
+    +'<div class="t2">'+e2(NX_DATE_LBL)+' · Mairie de Ferrières-en-Brie</div>'
+    +'<div class="t3">'+sousTitre+'</div></div>';
+  // nombre de lignes vides pour compléter à la main (minimum pour remplir la page)
+  const MINROWS = 14;
+  const pageCreneau = (s, list) => {
+    let t = '<section class="page">'+pageHdr('Créneau <b>'+e2(s.l)+'</b> &nbsp;·&nbsp; '+list.length+'/'+NX_CAP+' enfant(s)');
+    t += '<table><thead><tr><th class="num">#</th><th>Nom</th><th>Prénom</th><th>Né(e) le</th><th>Téléphone</th><th class="p">Présent</th></tr></thead><tbody>';
+    list.forEach((e,i)=>{ t+='<tr><td class="num">'+(i+1)+'</td><td>'+e2(e.nom)+'</td><td>'+e2(e.prenom)+'</td><td>'+e2(nxFmtDDN(e.ddn))+'</td><td>'+e2(e.tel)+'</td><td class="p">☐</td></tr>'; });
+    const extra = Math.max(0, MINROWS - list.length);
+    for(let j=0;j<extra;j++){ t+='<tr class="vide"><td class="num">'+(list.length+j+1)+'</td><td></td><td></td><td></td><td></td><td class="p">☐</td></tr>'; }
+    t += '</tbody></table></section>';
+    return t;
+  };
+  let body='';
+  // seulement les créneaux qui ont des inscrits (une page chacun)
+  NX_SLOTS.forEach(s=>{
+    const list=confirmes.filter(e=>e.creneau===s.i).sort(nxSortNoms);
+    if(!list.length) return;
+    body += pageCreneau(s, list);
+  });
+  if(!body){ body = '<section class="page">'+pageHdr('Aucune inscription pour l\'instant')+'<p class="rien">Cliquez « 🔄 Rafraîchir la liste » puis réimprimez.</p></section>'; }
+  // liste d'attente éventuelle, sur sa propre page
+  if(attente.length){
+    const al = attente.slice().sort(nxSortNoms);
+    let t='<section class="page">'+pageHdr('Liste d\'attente · '+attente.length+' enfant(s)');
+    t+='<table><thead><tr><th class="num">#</th><th>Nom</th><th>Prénom</th><th>Né(e) le</th><th>Téléphone</th><th>Créneau souhaité</th></tr></thead><tbody>';
+    al.forEach((e,i)=>{ const sl=(NX_SLOTS.find(x=>x.i===e.creneau)||{}).l||''; t+='<tr><td class="num">'+(i+1)+'</td><td>'+e2(e.nom)+'</td><td>'+e2(e.prenom)+'</td><td>'+e2(nxFmtDDN(e.ddn))+'</td><td>'+e2(e.tel)+'</td><td>'+e2(sl)+'</td></tr>'; });
+    t+='</tbody></table></section>'; body+=t;
+  }
   w.document.write('<!doctype html><html><head><meta charset=utf-8><title>Pointage Noël des enfants</title><style>'
-    +'body{font-family:Arial,sans-serif;padding:16px;color:#1b1b2b;}'
-    +'h1{font-size:18px;margin:0 0 2px;}.sub{color:#666;font-size:12px;margin-bottom:14px;}'
-    +'h2{font-size:14px;margin:16px 0 6px;background:#143a25;color:#fff;padding:6px 10px;border-radius:5px;}'
-    +'h2 .n{color:#8af0b2;font-weight:normal;font-size:12px;}'
-    +'table{width:100%;border-collapse:collapse;margin-bottom:6px;font-size:13px;}'
-    +'th,td{border:1px solid #bbb;padding:6px 8px;text-align:left;}th{background:#eaf7ef;}'
-    +'td.p,th.p{text-align:center;width:72px;font-size:16px;}.vide{color:#888;font-size:12px;}'
-    +'@media print{h1,h2{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}'
-    +'</style></head><body>'
-    +'<h1>🎄 Noël des enfants — Feuille de pointage</h1>'
-    +'<div class="sub">'+e2(NX_DATE_LBL)+' · Mairie de Ferrières-en-Brie · '+total+' enfant(s) inscrit(s) · Imprimé le '+new Date().toLocaleString('fr-FR')+'</div>'
-    +body+'</body></html>');
+    +'@page{size:A4 portrait;margin:12mm;}'
+    +'*{box-sizing:border-box;}body{font-family:Arial,sans-serif;color:#1b1b2b;margin:0;}'
+    +'.page{page-break-after:always;}.page:last-of-type{page-break-after:auto;}'
+    +'.hdr{border-bottom:3px solid #143a25;padding-bottom:8px;margin-bottom:12px;}'
+    +'.t1{font-size:19px;font-weight:800;color:#143a25;}'
+    +'.t2{font-size:12px;color:#666;margin-top:2px;}'
+    +'.t3{font-size:16px;font-weight:700;margin-top:8px;background:#143a25;color:#fff;padding:7px 12px;border-radius:6px;}'
+    +'.t3 b{color:#ffd76b;}'
+    +'table{width:100%;border-collapse:collapse;font-size:13px;}'
+    +'th,td{border:1px solid #999;padding:7px 9px;text-align:left;height:26px;}th{background:#eaf7ef;font-size:12px;}'
+    +'td.num,th.num{text-align:center;width:34px;color:#666;}'
+    +'td.p,th.p{text-align:center;width:74px;font-size:18px;}'
+    +'tr.vide td{color:#bbb;}'
+    +'.rien{color:#888;font-size:13px;margin-top:14px;}'
+    +'@media print{.t1,.t3,th{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}'
+    +'</style></head><body>'+body+'</body></html>');
   w.document.close(); w.onload=()=>w.print();
 }
 function nxCopyLink(){ navigator.clipboard.writeText(nxShareUrl()).then(()=>notify('Lien copié ✓','success')).catch(()=>notify('Copie impossible','error')); }
