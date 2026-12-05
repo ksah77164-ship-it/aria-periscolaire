@@ -11123,6 +11123,8 @@ function nxPKey(e){ const n=s=>String(s==null?'':s).normalize('NFD').replace(/[�
 let nxCounts = {}; let nxInscrits = [];
 let nxExtra = (()=>{ try{ return parseInt(localStorage.getItem('aria-nx-extra')||'0',10)||0; }catch(e){ return 0; } })();
 function nxExtraChange(d){ nxExtra = Math.max(0, nxExtra + d); try{ localStorage.setItem('aria-nx-extra', String(nxExtra)); }catch(e){} nxRerender(); }
+let nxAdults = (()=>{ try{ return parseInt(localStorage.getItem('aria-nx-adults')||'0',10)||0; }catch(e){ return 0; } })();
+function nxAdultsChange(d){ nxAdults = Math.max(0, nxAdults + d); try{ localStorage.setItem('aria-nx-adults', String(nxAdults)); }catch(e){} nxRerender(); }
 function nxBackendUrl(){ return (nxData.backendUrl || stageData.backendUrl || '').trim(); }
 function nxWriteKey(){ return (nxData.writeKey || stageData.writeKey || '').trim(); }
 function nxReadKey(){ return (nxData.readKey || stageData.readKey || '').trim(); }
@@ -11268,21 +11270,27 @@ function nxInscritsHtml(){
   const grandTotal = totalP + nxExtra;
   let html = `<div class="section-title" style="margin-top:18px;">🧒 Enfants inscrits · ${confirmes.length} · <span style="color:var(--green);">arrivés ${totalP}/${confirmes.length}</span></div>`;
   if(!v2) html += `<div style="font-size:11px;color:var(--t2);background:rgba(0,255,136,0.07);border:1px solid rgba(0,255,136,0.25);border-radius:8px;padding:7px 10px;margin:4px 0 2px;line-height:1.5;">✅ Touchez <b>⬜ Pointer</b> quand un enfant arrive : son nom <b>disparaît de la liste</b> (il bascule dans « ✅ Déjà arrivés » en bas, pour pouvoir corriger). Enregistré <b>sur cet appareil</b>.</div>`;
-  // Compteur "enfants en plus (fratrie)" + total réel présents
-  html += `<div style="margin-top:8px;background:var(--s3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-      <div style="font-size:12px;color:var(--t2);line-height:1.4;">👧 <b>Enfants en plus</b> (grands frères/sœurs, fratrie venue en plus)</div>
+  // Compteurs "enfants en plus (fratrie)" + "accompagnants (adultes)" + total réel présents
+  const cntRow = (emoji, label, val, fn) => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:4px;">
+      <div style="font-size:12px;color:var(--t2);line-height:1.4;">${emoji} ${label}</div>
       <div style="display:flex;align-items:center;gap:8px;">
-        <button class="stg-mini-btn" style="min-width:40px;font-size:18px;font-weight:800;" onclick="nxExtraChange(-1)">−</button>
-        <span style="min-width:34px;text-align:center;font-weight:800;font-family:'DM Mono',monospace;font-size:18px;color:var(--text);">${nxExtra}</span>
-        <button class="stg-mini-btn" style="min-width:40px;font-size:18px;font-weight:800;color:var(--green);border-color:rgba(0,255,136,0.4);" onclick="nxExtraChange(1)">+</button>
+        <button class="stg-mini-btn" style="min-width:40px;font-size:18px;font-weight:800;" onclick="${fn}(-1)">−</button>
+        <span style="min-width:34px;text-align:center;font-weight:800;font-family:'DM Mono',monospace;font-size:18px;color:var(--text);">${val}</span>
+        <button class="stg-mini-btn" style="min-width:40px;font-size:18px;font-weight:800;color:var(--green);border-color:rgba(0,255,136,0.4);" onclick="${fn}(1)">+</button>
       </div>
-    </div>
+    </div>`;
+  html += `<div style="margin-top:8px;background:var(--s3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;">
+    ${cntRow('👧','<b>Enfants en plus</b> (grands frères/sœurs venus en plus)', nxExtra, 'nxExtraChange')}
+    ${cntRow('👪','<b>Accompagnants</b> (adultes venus avec les enfants)', nxAdults, 'nxAdultsChange')}
     <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
       <span style="font-size:12px;color:var(--t2);">🎄 <b>Total enfants présents</b></span>
       <span style="font-weight:800;font-family:'DM Mono',monospace;font-size:20px;color:var(--green);">${grandTotal}</span>
     </div>
-    <div style="font-size:10.5px;color:var(--t3);margin-top:5px;line-height:1.4;">= ${totalP} pointé(s) + ${nxExtra} en plus</div>
+    <div style="font-size:10.5px;color:var(--t3);margin-top:4px;line-height:1.4;">Enfants = ${totalP} pointé(s) + ${nxExtra} en plus &nbsp;·&nbsp; 👪 ${nxAdults} accompagnant(s)</div>
+    <div style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--border);display:flex;align-items:center;justify-content:space-between;">
+      <span style="font-size:11.5px;color:var(--t3);">👥 Total personnes (enfants + accompagnants)</span>
+      <span style="font-weight:800;font-family:'DM Mono',monospace;font-size:15px;color:var(--t2);">${grandTotal + nxAdults}</span>
+    </div>
   </div>`;
   html += dupBanner;
   NX_SLOTS.forEach(s=>{
