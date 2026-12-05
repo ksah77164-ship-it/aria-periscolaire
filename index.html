@@ -11121,6 +11121,8 @@ let nxPresentLocal = (()=>{ try{ return JSON.parse(localStorage.getItem('aria-nx
 function saveNxPresent(){ try{ localStorage.setItem('aria-nx-present', JSON.stringify(nxPresentLocal)); }catch(e){} }
 function nxPKey(e){ const n=s=>String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,''); return n(e&&e.prenom)+'|'+n(e&&e.nom)+'|'+n(e&&e.ddn); }
 let nxCounts = {}; let nxInscrits = [];
+let nxExtra = (()=>{ try{ return parseInt(localStorage.getItem('aria-nx-extra')||'0',10)||0; }catch(e){ return 0; } })();
+function nxExtraChange(d){ nxExtra = Math.max(0, nxExtra + d); try{ localStorage.setItem('aria-nx-extra', String(nxExtra)); }catch(e){} nxRerender(); }
 function nxBackendUrl(){ return (nxData.backendUrl || stageData.backendUrl || '').trim(); }
 function nxWriteKey(){ return (nxData.writeKey || stageData.writeKey || '').trim(); }
 function nxReadKey(){ return (nxData.readKey || stageData.readKey || '').trim(); }
@@ -11263,16 +11265,44 @@ function nxInscritsHtml(){
       : `Cliquez le bouton <b>✕</b> à droite d'un doublon : l'appli vous dira quelle ligne enlever dans la feuille Google (onglet « NoelEnfants »). Ou supprimez-les d'un coup dans la feuille, les lignes : <b>${toDelete.slice().sort((a,b)=>b-a).join(', ')}</b> (de la plus grande à la plus petite), puis « 🔄 Rafraîchir la liste ».`;
     dupBanner = `<div style="margin-top:12px;background:rgba(242,165,22,0.12);border:1px solid rgba(242,165,22,0.5);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--gold);line-height:1.6;">⚠️ <b>${dupKeys.length} doublon(s) détecté(s)</b> — ${totalDel} inscription(s) en trop :<ul style="margin:6px 0 6px 2px;padding-left:18px;">${detail}</ul>${how}</div>`;
   }
-  let html = `<div class="section-title" style="margin-top:18px;">🧒 Enfants inscrits · ${confirmes.length} · <span style="color:var(--green);">présents ${totalP}/${confirmes.length}</span></div>`;
-  if(!v2) html += `<div style="font-size:11px;color:var(--t2);background:rgba(0,255,136,0.07);border:1px solid rgba(0,255,136,0.25);border-radius:8px;padding:7px 10px;margin:4px 0 2px;line-height:1.5;">✅ Touchez <b>⬜ Pointer</b> quand un enfant arrive : c'est enregistré <b>sur cet appareil</b> (rien à installer, ça reste même si vous fermez l'appli).</div>`;
+  const grandTotal = totalP + nxExtra;
+  let html = `<div class="section-title" style="margin-top:18px;">🧒 Enfants inscrits · ${confirmes.length} · <span style="color:var(--green);">arrivés ${totalP}/${confirmes.length}</span></div>`;
+  if(!v2) html += `<div style="font-size:11px;color:var(--t2);background:rgba(0,255,136,0.07);border:1px solid rgba(0,255,136,0.25);border-radius:8px;padding:7px 10px;margin:4px 0 2px;line-height:1.5;">✅ Touchez <b>⬜ Pointer</b> quand un enfant arrive : son nom <b>disparaît de la liste</b> (il bascule dans « ✅ Déjà arrivés » en bas, pour pouvoir corriger). Enregistré <b>sur cet appareil</b>.</div>`;
+  // Compteur "enfants en plus (fratrie)" + total réel présents
+  html += `<div style="margin-top:8px;background:var(--s3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+      <div style="font-size:12px;color:var(--t2);line-height:1.4;">👧 <b>Enfants en plus</b> (grands frères/sœurs, fratrie venue en plus)</div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button class="stg-mini-btn" style="min-width:40px;font-size:18px;font-weight:800;" onclick="nxExtraChange(-1)">−</button>
+        <span style="min-width:34px;text-align:center;font-weight:800;font-family:'DM Mono',monospace;font-size:18px;color:var(--text);">${nxExtra}</span>
+        <button class="stg-mini-btn" style="min-width:40px;font-size:18px;font-weight:800;color:var(--green);border-color:rgba(0,255,136,0.4);" onclick="nxExtraChange(1)">+</button>
+      </div>
+    </div>
+    <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+      <span style="font-size:12px;color:var(--t2);">🎄 <b>Total enfants présents</b></span>
+      <span style="font-weight:800;font-family:'DM Mono',monospace;font-size:20px;color:var(--green);">${grandTotal}</span>
+    </div>
+    <div style="font-size:10.5px;color:var(--t3);margin-top:5px;line-height:1.4;">= ${totalP} pointé(s) + ${nxExtra} en plus</div>
+  </div>`;
   html += dupBanner;
   NX_SLOTS.forEach(s=>{
-    const list = confirmes.filter(e=>e.creneau===s.i).sort(nxSortNoms);
-    if(!list.length) return;
-    const p = list.filter(e=>e.present).length;
-    html += `<div style="margin-top:10px;font-weight:800;color:var(--green);font-size:13px;">🕐 ${s.l} <span style="color:var(--t3);font-weight:600;">· ${list.length}/${NX_CAP} · présents ${p}</span></div>`;
+    const all = confirmes.filter(e=>e.creneau===s.i).sort(nxSortNoms);
+    if(!all.length) return;
+    const list = all.filter(e=>!e.present);           // seuls ceux PAS ENCORE arrivés
+    const p = all.length - list.length;                // déjà pointés
+    const reste = list.length;
+    html += `<div style="margin-top:10px;font-weight:800;color:var(--green);font-size:13px;">🕐 ${s.l} <span style="color:var(--t3);font-weight:600;">· ${all.length}/${NX_CAP} inscrits · ✅ ${p} arrivé${p>1?'s':''} · reste ${reste}</span></div>`;
+    if(!reste){ html += `<div style="font-size:11px;color:var(--t3);padding:3px 2px 1px;">Tous arrivés ✓</div>`; }
     list.forEach(e=>{ html += rowHtml(e,'ok'); });
   });
+  // Section repliable "déjà arrivés" (pour annuler un pointage)
+  const arrives = confirmes.filter(e=>e.present).sort(nxSortNoms);
+  if(arrives.length){
+    html += `<details style="margin-top:14px;background:rgba(0,255,136,0.05);border:1px solid rgba(0,255,136,0.25);border-radius:12px;padding:4px 12px 10px;">
+      <summary style="cursor:pointer;font-weight:800;color:var(--green);font-size:13px;padding:8px 0;">✅ Déjà arrivés · ${arrives.length} <span style="color:var(--t3);font-weight:600;font-size:11px;">(touchez « ✅ Présent » pour annuler et le remettre dans la liste)</span></summary>`;
+    arrives.forEach(e=>{ html += rowHtml(e,'ok'); });
+    html += `</details>`;
+  }
   if(attente.length){
     html += `<div class="section-title" style="margin-top:18px;color:var(--gold);">⏳ Liste d'attente · ${attente.length}</div>`;
     html += `<div style="font-size:11px;color:var(--t3);margin:0 0 4px 2px;">Quand une place se libère (suppression d'un inscrit), cliquez « ⬆️ Confirmer » pour faire passer la personne aux inscrits.</div>`;
