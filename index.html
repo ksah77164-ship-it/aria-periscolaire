@@ -11204,6 +11204,7 @@ function renderNoelEnfants(){
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
     <button class="stg-mini-btn" onclick="nxRefreshCounts()" ${on?'':'disabled'}>🔄 Rafraîchir la liste</button>
     <button class="stg-mini-btn" onclick="nxPrint()" ${on?'':'disabled'}>🖨 Imprimer les feuilles (1 par créneau)</button>
+    <button class="stg-mini-btn" onclick="nxBilan()" ${on?'':'disabled'}>📊 Bilan complet</button>
   </div>
   <div style="margin-top:10px;background:rgba(0,255,136,0.07);border:1px solid rgba(0,255,136,0.25);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--t2);line-height:1.6;">
     <b style="color:var(--green);">✅ Pointage le jour J — où cliquer :</b> dans la liste « 🧒 Enfants inscrits » ci-dessus, chaque enfant a un bouton <b>⬜ Pointer</b> à gauche de son nom. Touchez-le quand l'enfant arrive → il passe en <b style="color:var(--green);">✅ Présent</b> (re-touchez pour annuler). Les noms sont classés <b>par ordre alphabétique</b> dans chaque créneau.
@@ -11475,6 +11476,88 @@ function nxPrint(){
     +'tr.vide td{color:#bbb;}'
     +'.rien{color:#888;font-size:13px;margin-top:14px;}'
     +'@media print{.t1,.t3,th{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}'
+    +'</style></head><body>'+body+'</body></html>');
+  w.document.close(); w.onload=()=>w.print();
+}
+function nxAgeAt(ddn, ref){
+  const m=String(ddn||'').match(/^(\d{4})-(\d{2})-(\d{2})/); if(!m) return null;
+  const d=new Date(+m[1], +m[2]-1, +m[3]); if(isNaN(d)) return null;
+  let a=ref.getFullYear()-d.getFullYear();
+  const mo=ref.getMonth()-d.getMonth();
+  if(mo<0 || (mo===0 && ref.getDate()<d.getDate())) a--;
+  return a>=0 && a<=25 ? a : null;
+}
+function nxBilan(){
+  const w=window.open('','_blank'); if(!w){ notify('Autorisez les fenêtres pop-up pour le bilan','error'); return; }
+  const e2=s=>String(s==null?'':s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const confirmes = nxInscrits.filter(e=> (e.statut||'inscrit')!=='attente');
+  const attente   = nxInscrits.filter(e=> (e.statut||'inscrit')==='attente');
+  const presents  = confirmes.filter(e=>e.present);
+  const totGf  = confirmes.reduce((a,e)=>{ const c=nxCompt[nxPKey(e)]; return a+((c&&c.gf)||0); },0);
+  const totPar = confirmes.reduce((a,e)=>{ const c=nxCompt[nxPKey(e)]; return a+((c&&c.par)||0); },0);
+  const totEnfants = presents.length + totGf;
+  const totPers = totEnfants + totPar;
+  const taux = confirmes.length ? Math.round(presents.length/confirmes.length*100) : 0;
+  // Répartition par âge (sur les inscrits confirmés)
+  const ref = new Date(2026,11,5); // 5 décembre 2026
+  const ages={}; let sansAge=0;
+  confirmes.forEach(e=>{ const a=nxAgeAt(e.ddn, ref); if(a==null) sansAge++; else ages[a]=(ages[a]||0)+1; });
+  const ageKeys=Object.keys(ages).map(Number).sort((a,b)=>a-b);
+  const maxAge=ageKeys.reduce((m,k)=>Math.max(m,ages[k]),0)||1;
+  // Répartition par créneau
+  let slotRows='';
+  NX_SLOTS.forEach(s=>{
+    const insc=confirmes.filter(e=>e.creneau===s.i).length;
+    if(!insc) return;
+    const pr=confirmes.filter(e=>e.creneau===s.i && e.present).length;
+    slotRows+='<tr><td>'+e2(s.l)+'</td><td class="c">'+insc+'</td><td class="c">'+pr+'</td></tr>';
+  });
+  if(!slotRows) slotRows='<tr><td colspan="3" class="vide">Aucune inscription</td></tr>';
+  let ageRows='';
+  if(ageKeys.length){
+    ageKeys.forEach(k=>{ const n=ages[k]; const pct=Math.round(n/maxAge*100);
+      ageRows+='<tr><td>'+k+' an'+(k>1?'s':'')+'</td><td class="c">'+n+'</td><td class="bar"><span style="width:'+pct+'%"></span></td></tr>'; });
+    if(sansAge) ageRows+='<tr><td>Âge non renseigné</td><td class="c">'+sansAge+'</td><td class="bar"></td></tr>';
+  } else ageRows='<tr><td colspan="3" class="vide">Dates de naissance non renseignées</td></tr>';
+  const tile=(lbl,val,col)=>'<div class="tile"><div class="tv" style="color:'+(col||'#143a25')+'">'+val+'</div><div class="tl">'+lbl+'</div></div>';
+  const body=''
+    +'<h1>🎄 Noël des enfants — Bilan</h1>'
+    +'<div class="sub">'+e2(NX_DATE_LBL)+' · Mairie de Ferrières-en-Brie · Édité le '+new Date().toLocaleString('fr-FR')+'</div>'
+    +'<h2>Chiffres clés</h2>'
+    +'<div class="tiles">'
+      +tile('Enfants inscrits', confirmes.length)
+      +tile('Enfants présents (pointés)', presents.length, '#1b8f4e')
+      +tile('Taux de présence', taux+'%', '#1b8f4e')
+      +tile('Grands frères / sœurs', totGf, '#b3121b')
+      +tile('Parents présents', totPar, '#b3121b')
+      +tile('Liste d\'attente', attente.length, '#8a5a00')
+    +'</div>'
+    +'<div class="tiles big">'
+      +tile('🎄 Total enfants présents<br><small>(pointés + grands frères/sœurs)</small>', totEnfants, '#1b8f4e')
+      +tile('👥 Total personnes<br><small>(enfants + parents)</small>', totPers, '#143a25')
+    +'</div>'
+    +'<div class="cols">'
+      +'<div class="col"><h2>Répartition par âge</h2><table><thead><tr><th>Âge</th><th class="c">Nombre</th><th>&nbsp;</th></tr></thead><tbody>'+ageRows+'</tbody></table><div class="note">Âge calculé au 5 décembre 2026.</div></div>'
+      +'<div class="col"><h2>Répartition par créneau</h2><table><thead><tr><th>Créneau</th><th class="c">Inscrits</th><th class="c">Présents</th></tr></thead><tbody>'+slotRows+'</tbody></table></div>'
+    +'</div>';
+  w.document.write('<!doctype html><html><head><meta charset=utf-8><title>Bilan Noël des enfants</title><style>'
+    +'@page{size:A4 portrait;margin:13mm;}*{box-sizing:border-box;}'
+    +'body{font-family:Arial,sans-serif;color:#1b1b2b;margin:0;}'
+    +'h1{font-size:21px;color:#143a25;margin:0 0 2px;}'
+    +'.sub{color:#666;font-size:12px;margin-bottom:14px;border-bottom:3px solid #143a25;padding-bottom:10px;}'
+    +'h2{font-size:14px;margin:18px 0 8px;color:#143a25;}'
+    +'.tiles{display:flex;flex-wrap:wrap;gap:8px;}'
+    +'.tile{flex:1;min-width:150px;border:1px solid #cdddd3;border-radius:10px;padding:10px 12px;background:#f5fbf7;}'
+    +'.tiles.big .tile{min-width:220px;background:#eaf7ef;}'
+    +'.tv{font-size:26px;font-weight:800;line-height:1.1;}.tiles.big .tv{font-size:32px;}'
+    +'.tl{font-size:11px;color:#555;margin-top:3px;}.tl small{color:#888;}'
+    +'.cols{display:flex;gap:16px;flex-wrap:wrap;margin-top:4px;}.col{flex:1;min-width:250px;}'
+    +'table{width:100%;border-collapse:collapse;font-size:12.5px;}'
+    +'th,td{border:1px solid #bbb;padding:5px 8px;text-align:left;}th{background:#eaf7ef;}'
+    +'td.c,th.c{text-align:center;width:72px;}'
+    +'td.bar{padding:4px 6px;width:38%;}td.bar span{display:block;height:11px;background:#1b8f4e;border-radius:4px;}'
+    +'.vide{color:#999;text-align:center;}.note{font-size:10.5px;color:#888;margin-top:5px;}'
+    +'@media print{h1,th,.tile,td.bar span{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}'
     +'</style></head><body>'+body+'</body></html>');
   w.document.close(); w.onload=()=>w.print();
 }
