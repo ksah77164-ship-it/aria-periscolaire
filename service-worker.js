@@ -1,5 +1,5 @@
 // ARIA Périscolaire — Service Worker
-const CACHE_NAME = 'aria-peri-v134';
+const CACHE_NAME = 'aria-peri-v135';
 const ASSETS = [
   './index.html',
   './inscription-stage.html',
