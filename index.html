@@ -11206,6 +11206,7 @@ function renderNoelEnfants(){
     <button class="stg-mini-btn" onclick="nxPrint()" ${on?'':'disabled'}>🖨 Imprimer les feuilles (1 par créneau)</button>
     <button class="stg-mini-btn" onclick="nxBilan()" ${on?'':'disabled'}>📊 Bilan complet</button>
     <button class="stg-mini-btn" onclick="nxCompteRendu()" ${on?'':'disabled'}>📝 Compte-rendu écrit</button>
+    <button class="stg-mini-btn" style="background:rgba(0,255,136,0.12);border-color:rgba(0,255,136,0.4);font-weight:700;" onclick="nxCRComplet()" ${on?'':'disabled'}>📄 Compte-rendu complet</button>
   </div>
   <div style="margin-top:10px;background:rgba(0,255,136,0.07);border:1px solid rgba(0,255,136,0.25);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--t2);line-height:1.6;">
     <b style="color:var(--green);">✅ Pointage le jour J — où cliquer :</b> dans la liste « 🧒 Enfants inscrits » ci-dessus, chaque enfant a un bouton <b>⬜ Pointer</b> à gauche de son nom. Touchez-le quand l'enfant arrive → il passe en <b style="color:var(--green);">✅ Présent</b> (re-touchez pour annuler). Les noms sont classés <b>par ordre alphabétique</b> dans chaque créneau.
@@ -11644,6 +11645,119 @@ function nxCompteRendu(){
     +'.blank{border-bottom:1px solid #ccc;height:20px;margin:8px 0;}'
     +'.sign{margin-top:22px;font-size:12px;color:#333;}'
     +'@media print{h1{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}'
+    +'</style></head><body>'+body+'</body></html>');
+  w.document.close(); w.onload=()=>w.print();
+}
+function nxCRComplet(){
+  const w=window.open('','_blank'); if(!w){ notify('Autorisez les fenêtres pop-up','error'); return; }
+  const e2=s=>String(s==null?'':s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const confirmes = nxInscrits.filter(e=> (e.statut||'inscrit')!=='attente');
+  const attente   = nxInscrits.filter(e=> (e.statut||'inscrit')==='attente');
+  const presents  = confirmes.filter(e=>e.present);
+  const totGf  = confirmes.reduce((a,e)=>{ const c=nxCompt[nxPKey(e)]; return a+((c&&c.gf)||0); },0);
+  const totPar = confirmes.reduce((a,e)=>{ const c=nxCompt[nxPKey(e)]; return a+((c&&c.par)||0); },0);
+  const totEnfants = presents.length + totGf;
+  const totPers = totEnfants + totPar;
+  const taux = confirmes.length ? Math.round(presents.length/confirmes.length*100) : 0;
+  const pl=(n,sing,plur)=> n+' '+(n>1?(plur||sing+'s'):sing);
+  // années de naissance
+  const years={}; let sansAn=0;
+  confirmes.forEach(e=>{ const m=String(e.ddn||'').match(/^(\d{4})/); if(!m) sansAn++; else years[m[1]]=(years[m[1]]||0)+1; });
+  const yKeys=Object.keys(years).sort(); const maxY=yKeys.reduce((m,k)=>Math.max(m,years[k]),0)||1;
+  const nbCreneaux = NX_SLOTS.filter(s=>confirmes.some(e=>e.creneau===s.i)).length;
+  let phraseAn='';
+  if(yKeys.length){ let top=yKeys[0]; yKeys.forEach(k=>{ if(years[k]>years[top]) top=k; });
+    phraseAn='Les enfants inscrits sont nés entre <b>'+yKeys[0]+'</b> et <b>'+yKeys[yKeys.length-1]+'</b>'
+      +(sansAn?(' (année non renseignée pour '+pl(sansAn,'enfant')+')'):'')
+      +', l\'année la plus représentée étant <b>'+top+'</b> ('+pl(years[top],'enfant')+').';
+  } else phraseAn='Les dates de naissance ne sont pas renseignées.';
+  const phraseAccomp=(totPar||totGf)
+    ? 'Les enfants étaient accompagnés de '+pl(totPar,'parent')+(totGf?(' et '+pl(totGf,'grand frère ou grande sœur','grands frères ou grandes sœurs')+' venus en plus'):'')+', soit un total de '+pl(totPers,'personne')+' accueillies.'
+    : 'Le décompte des accompagnants n\'a pas été renseigné.';
+  // tables
+  let yRows=''; if(yKeys.length){ yKeys.forEach(k=>{ const n=years[k],pct=Math.round(n/maxY*100); yRows+='<tr><td><b>'+k+'</b></td><td class="c">'+n+'</td><td class="bar"><span style="width:'+pct+'%"></span></td></tr>'; }); if(sansAn) yRows+='<tr><td>Non renseignée</td><td class="c">'+sansAn+'</td><td></td></tr>'; } else yRows='<tr><td colspan=3 class="vide">—</td></tr>';
+  let sRows=''; NX_SLOTS.forEach(s=>{ const insc=confirmes.filter(e=>e.creneau===s.i).length; if(!insc) return; const pr=confirmes.filter(e=>e.creneau===s.i&&e.present).length; sRows+='<div class="sl"><b>'+e2(s.l)+'</b><span>'+insc+' insc · '+pr+' prés</span></div>'; });
+  if(!sRows) sRows='<div class="vide">Aucune inscription</div>';
+  const tile=(ic,lbl,val,col)=>'<div class="tile" style="border-top-color:'+col+'"><div class="ti">'+ic+'</div><div class="tv" style="color:'+col+'">'+val+'</div><div class="tl">'+lbl+'</div></div>';
+  const body=''
+    +'<div class="band"></div><div class="wrap">'
+    +'<div class="head"><div><h1>Noël des enfants <span>— Compte-rendu complet</span></h1>'
+      +'<div class="sub">'+e2(NX_DATE_LBL)+' · Mairie de Ferrières-en-Brie · Service Périscolaire</div></div><div class="tree">🎄</div></div>'
+    // PARTIE 1
+    +'<h2><i></i>1 · Le bilan en chiffres</h2>'
+    +'<div class="tiles">'
+      +tile('🧒','Enfants inscrits',confirmes.length,'#143a25')
+      +tile('✅','Présents (pointés)',presents.length,'#1b8f4e')
+      +tile('📈','Taux de présence',taux+'%','#1b8f4e')
+      +tile('👦','Gds frères/sœurs',totGf,'#b3121b')
+      +tile('👩‍👧','Parents présents',totPar,'#b3121b')
+      +tile('⏳','Liste d\'attente',attente.length,'#8a5a00')
+    +'</div>'
+    +'<div class="bigs"><div class="big g">🎄 Total enfants présents : <b>'+totEnfants+'</b> <small>(pointés + grands frères/sœurs)</small></div>'
+      +'<div class="big d">👥 Total personnes : <b>'+totPers+'</b> <small>(enfants + parents)</small></div></div>'
+    +'<div class="cols"><div class="col age"><h3>Par année de naissance</h3><table><thead><tr><th>Année</th><th class="c">Nb</th><th>&nbsp;</th></tr></thead><tbody>'+yRows+'</tbody></table></div>'
+      +'<div class="col cre"><h3>Par créneau</h3><div class="slots">'+sRows+'</div></div></div>'
+    // PARTIE 2
+    +'<h2 class="pb"><i></i>2 · Compte-rendu de la journée</h2>'
+    +'<p>Le '+e2(NX_DATE_LBL).toLowerCase()+', la commune de Ferrières-en-Brie a organisé le <b>Noël des enfants</b> à la salle des fêtes, réservé aux familles de la commune.</p>'
+    +'<p><b>'+pl(confirmes.length,'enfant')+'</b> étai'+(confirmes.length>1?'ent':'t')+' inscrit'+(confirmes.length>1?'s':'')+', réparti'+(confirmes.length>1?'s':'')+' sur '+pl(nbCreneaux,'créneau','créneaux')+' de passage de 15 minutes'+(attente.length?(', et '+pl(attente.length,'enfant')+' sur liste d\'attente'):'')+'. '+phraseAn+'</p>'
+    +'<p>Le jour de l\'événement, <b>'+pl(presents.length,'enfant')+' '+(presents.length>1?'étaient présents':'était présent')+'</b>, soit un taux de présence de <b>'+taux+' %</b>. '+phraseAccomp+'</p>'
+    +'<p>Chaque enfant a pu faire le tour, rencontrer le Père Noël et repartir avec une boule de chocolat et, s\'il le souhaitait, une photo souvenir.</p>'
+    // PARTIE 3
+    +'<h2 class="red"><i></i>3 · Points d\'amélioration pour 2027</h2>'
+    +'<h3>Points constatés en 2026</h3><ul>'
+      +'<li><b>Creux l\'après-midi :</b> l\'affluence s\'est concentrée le matin ; mieux équilibrer matin / après-midi et prévoir une animation « tampon ».</li>'
+      +'<li><b>Rangement lancé trop tôt :</b> il a commencé alors que des familles étaient encore présentes, alors que l\'événement était annoncé jusqu\'à 17h45. <b>Règle 2027 : top départ du rangement uniquement quand plus aucune famille n\'est dans la salle.</b></li>'
+      +'<li><b>Animateurs sur leur téléphone :</b> certains étaient trop sur leur téléphone devant les familles. <b>Règle 2027 : pas de téléphone personnel sur les temps d\'accueil</b>, rester disponibles et dans l\'animation.</li>'
+      +'<li><b>Posture des élus trop stricte :</b> davantage dans le rôle institutionnel que dans l\'esprit festif (voir plan ci-dessous).</li>'
+    +'</ul>'
+    +'<h3>Vigilance sur le système d\'inscription</h3><ul>'
+      +'<li><b>Inscription 100 % en ligne :</b> prévoir une alternative pour les familles sans smartphone (accueil mairie, téléphone).</li>'
+      +'<li><b>Aucune confirmation ni rappel :</b> ajouter un mail de confirmation + un rappel la veille pour limiter les absences.</li>'
+      +'<li><b>Doublons</b> (orthographe exacte requise) et <b>fratries</b> (créneaux séparés) à surveiller.</li>'
+      +'<li><b>Besoins cadeaux non recueillis en amont</b> — réglé par le plan 2027.</li>'
+    +'</ul>'
+    +'<h3>Plan d\'action 2027</h3><ul>'
+      +'<li><b>Dès août :</b> flyer dans toutes les boîtes aux lettres (date + QR) avec un questionnaire « cadeau oui / non » + année de naissance de l\'enfant.</li>'
+      +'<li><b>Commande des cadeaux</b> calée sur le nombre de « oui ».</li>'
+      +'<li><b>Puis mail aux parents</b> pour choisir leur créneau.</li>'
+      +'<li><b>Ouverture aux élémentaires :</b> des enfants nés en 2027 jusqu\'à 2017, avec une formule couvrant toutes les tranches d\'âge.</li>'
+      +'<li><b>Idées cadeaux 2017–2021</b> (≈ 2–4 €, mixtes) : squishy, pop-it / fidget, peluche porte-clés, mini puzzle, veilleuse, kit créatif.</li>'
+      +'<li><b>Élus :</b> demander dans l\'invitation (si possible) un accessoire ou pull de Noël ; définir les postes en amont dans un déroulé complet ; privilégier l\'esprit féérie plutôt que le rôle d\'élu strict.</li>'
+    +'</ul>'
+    +'<div class="sign">Fait à Ferrières-en-Brie, le '+new Date().toLocaleDateString('fr-FR')+'<br><br>Signature :</div>'
+    +'</div>';
+  w.document.write('<!doctype html><html><head><meta charset=utf-8><title>Compte-rendu complet Noël des enfants</title><style>'
+    +'@page{size:A4 portrait;margin:0;}*{box-sizing:border-box;}'
+    +'body{font-family:"Segoe UI",Arial,sans-serif;color:#15321f;margin:0;font-size:12px;line-height:1.5;}'
+    +'.band{height:7mm;background:linear-gradient(90deg,#b3121b,#c99700,#1b8f4e,#c99700,#b3121b);}'
+    +'.wrap{padding:9mm 15mm 12mm;}'
+    +'.head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:2px solid #e2ece6;padding-bottom:9px;margin-bottom:10px;}'
+    +'h1{font-size:20px;color:#b3121b;font-weight:900;margin:0;}h1 span{color:#1b8f4e;}'
+    +'.sub{color:#5a6b61;font-size:11px;font-weight:600;margin-top:3px;}.tree{font-size:28px;}'
+    +'h2{font-size:14px;color:#143a25;font-weight:800;margin:15px 0 8px;border-left:4px solid #1b8f4e;padding-left:9px;}'
+    +'h2.red{border-left-color:#b3121b;}h2.pb{page-break-before:auto;}'
+    +'h3{font-size:12px;color:#1b6b40;font-weight:800;margin:9px 0 4px;}'
+    +'p{margin:0 0 8px;text-align:justify;}ul{margin:3px 0 8px;padding-left:19px;}li{margin:3px 0;}'
+    +'.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;}'
+    +'.tile{border:1px solid #e2ece6;border-top:3px solid #143a25;border-radius:10px;padding:8px 5px;background:#fff;text-align:center;}'
+    +'.ti{font-size:15px;}.tv{font-size:20px;font-weight:900;line-height:1.05;}.tl{font-size:9px;color:#5a6b61;margin-top:2px;line-height:1.1;}'
+    +'.bigs{display:flex;gap:8px;margin-top:8px;}'
+    +'.big{flex:1;border-radius:10px;padding:8px 12px;color:#fff;font-size:12px;font-weight:700;}'
+    +'.big b{font-size:17px;}.big small{font-weight:400;opacity:.85;font-size:10px;}'
+    +'.big.g{background:#1b8f4e;}.big.d{background:#143a25;}'
+    +'.cols{display:flex;gap:14px;margin-top:11px;align-items:flex-start;}'
+    +'.col.age{flex:0 0 37%;}.col.cre{flex:1;}'
+    +'table{width:100%;border-collapse:separate;border-spacing:0;font-size:11px;border:1px solid #e2ece6;border-radius:8px;overflow:hidden;}'
+    +'th,td{padding:3px 7px;border-bottom:1px solid #eef4f0;text-align:left;}th{background:#f3faf5;font-size:10px;}'
+    +'tr:last-child td{border-bottom:none;}td.c,th.c{text-align:center;width:36px;}'
+    +'td.bar{padding:3px 6px;}td.bar span{display:block;height:9px;background:linear-gradient(90deg,#1b8f4e,#2fb268);border-radius:4px;min-width:2px;}'
+    +'.slots{column-count:2;column-gap:9px;}'
+    +'.sl{break-inside:avoid;display:flex;justify-content:space-between;gap:6px;border:1px solid #e2ece6;border-left:3px solid #1b8f4e;border-radius:7px;padding:3px 7px;margin-bottom:4px;background:#fbfdfc;}'
+    +'.sl b{color:#143a25;}.sl span{color:#5a6b61;font-size:10px;white-space:nowrap;}'
+    +'.vide{color:#999;text-align:center;}'
+    +'.sign{margin-top:18px;padding-top:9px;border-top:1px dashed #cdddd3;font-size:11.5px;color:#333;}'
+    +'@media print{.band,.tile,.big,th,td.bar span{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}'
     +'</style></head><body>'+body+'</body></html>');
   w.document.close(); w.onload=()=>w.print();
 }
