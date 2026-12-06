@@ -11327,11 +11327,11 @@ function nxInscritsHtml(){
     if(!reste){ html += `<div style="font-size:11px;color:var(--t3);padding:3px 2px 1px;">Tous arrivés ✓</div>`; }
     list.forEach(e=>{ html += rowHtml(e,'ok'); });
   });
-  // Section repliable "déjà arrivés" (pour annuler un pointage)
+  // Section "déjà arrivés" OUVERTE par défaut : on y ajoute les grands frères/parents venus avec chaque enfant
   const arrives = confirmes.filter(e=>e.present).sort(nxSortNoms);
   if(arrives.length){
-    html += `<details style="margin-top:14px;background:rgba(0,255,136,0.05);border:1px solid rgba(0,255,136,0.25);border-radius:12px;padding:4px 12px 10px;">
-      <summary style="cursor:pointer;font-weight:800;color:var(--green);font-size:13px;padding:8px 0;">✅ Déjà arrivés · ${arrives.length} <span style="color:var(--t3);font-weight:600;font-size:11px;">(touchez « ✅ Présent » pour annuler et le remettre dans la liste)</span></summary>`;
+    html += `<details open style="margin-top:14px;background:rgba(0,255,136,0.05);border:1px solid rgba(0,255,136,0.25);border-radius:12px;padding:4px 12px 10px;">
+      <summary style="cursor:pointer;font-weight:800;color:var(--green);font-size:13px;padding:8px 0;">✅ Déjà arrivés · ${arrives.length} <span style="color:var(--t3);font-weight:600;font-size:11px;">(réglez ici les 👦 grands frères/sœurs et 👩‍👧 parents venus avec chaque enfant · touchez « ✅ Présent » pour annuler)</span></summary>`;
     arrives.forEach(e=>{ html += rowHtml(e,'ok'); });
     html += `</details>`;
   }
