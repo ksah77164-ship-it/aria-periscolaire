@@ -11320,6 +11320,17 @@ function nxInscritsHtml(){
     </div>
   </div>`;
   html += dupBanner;
+  // Dates de naissance anormales (ex. un parent qui a saisi SA date) : année <= 2013
+  const suspects = nxInscrits.filter(e=>{ const m=String(e.ddn||'').match(/^(\d{4})/); return m && (+m[1] <= 2013); })
+    .sort((a,b)=> String(a.ddn).localeCompare(String(b.ddn)));
+  if(suspects.length){
+    const sItems = suspects.map(e=>{
+      const sl=(NX_SLOTS.find(s=>s.i===e.creneau)||{}).l||'?';
+      const nom=nxEsc(((e.prenom||'')+' '+(e.nom||'')).trim())||'—';
+      return `<li style="margin:3px 0;"><b>${nom}</b> — 🎂 ${nxEsc(nxFmtDDN(e.ddn))} · créneau ${nxEsc(sl)} · ligne ${e.row}</li>`;
+    }).join('');
+    html += `<div style="margin-top:12px;background:rgba(255,107,157,0.10);border:1px solid rgba(255,107,157,0.5);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--rose);line-height:1.6;">⚠️ <b>${suspects.length} date(s) de naissance à vérifier</b> (âge inhabituel — probablement un parent qui a saisi sa propre date) :<ul style="margin:6px 0 2px 2px;padding-left:18px;">${sItems}</ul>Corrigez la date dans la feuille Google (ligne indiquée) puis « 🔄 Rafraîchir la liste », ou supprimez l'inscription avec le bouton ✕.</div>`;
+  }
   NX_SLOTS.forEach(s=>{
     const all = confirmes.filter(e=>e.creneau===s.i).sort(nxSortNoms);
     if(!all.length) return;
