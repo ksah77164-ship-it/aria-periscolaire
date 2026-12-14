@@ -11698,7 +11698,8 @@ function nxCRComplet(){
     +'<div class="cols"><div class="col age"><h3>Par année de naissance</h3><table><thead><tr><th>Année</th><th class="c">Nb</th><th>&nbsp;</th></tr></thead><tbody>'+yRows+'</tbody></table></div>'
       +'<div class="col cre"><h3>Par créneau</h3><div class="slots">'+sRows+'</div></div></div>'
     // PARTIE 2
-    +'<h2 class="pb"><i></i>2 · Compte-rendu de la journée</h2>'
+    +'<div class="p2"><div class="p2top"><span class="bd"></span><span class="tt">🎄 Noël des enfants — Compte-rendu complet</span></div>'
+    +'<h2><i></i>2 · Compte-rendu de la journée</h2>'
     +'<p>C\'est avec beaucoup de plaisir que la commune de Ferrières-en-Brie a accueilli ses familles, le '+e2(NX_DATE_LBL).toLowerCase()+', pour son <b>Noël des enfants</b> à la salle des fêtes. Réservé aux <b>habitants de la commune</b>, ce rendez-vous très attendu a réuni petits et grands autour de la magie de Noël, aux côtés des élus et de l\'équipe du service périscolaire.</p>'
     +'<p>Pour l\'occasion, la salle des fêtes avait été <b>entièrement installée et décorée aux couleurs de Noël</b>. Afin d\'offrir à chaque enfant un accueil chaleureux et personnalisé, les familles étaient reçues par <b>créneaux de 15 minutes</b> ('+NX_CAP+' enfants maximum), de 9h30 à 12h30 le matin puis de 14h00 à 17h30 l\'après-midi, avec une pause déjeuner de 12h30 à 14h00.</p>'
     +'<p><b>'+pl(confirmes.length,'enfant')+'</b> étai'+(confirmes.length>1?'ent':'t')+' inscrit'+(confirmes.length>1?'s':'')+', réparti'+(confirmes.length>1?'s':'')+' sur '+pl(nbCreneaux,'créneau','créneaux')+' de passage'+(attente.length?(', et '+pl(attente.length,'enfant')+' figurai'+(attente.length>1?'ent':'t')+' sur liste d\'attente'):'')+'. '+phraseAn+'</p>'
@@ -11706,6 +11707,7 @@ function nxCRComplet(){
     +'<p>À leur arrivée, les enfants étaient invités à <b>faire le tour de la salle</b> et à <b>rencontrer le Père Noël</b>, pour un moment d\'échange et d\'émerveillement. Les <b>enfants nés entre 2026 et 2021 se sont vu remettre un cadeau de Noël</b>, et chacun est reparti avec une <b>boule de chocolat</b> et, s\'il le souhaitait, une <b>photo souvenir aux côtés du Père Noël</b>.</p>'
     +'<p>Tout au long de la journée, l\'ambiance est restée <b>chaleureuse et féérique</b>. Les sourires des enfants et la bonne humeur des familles ont fait de cet événement un véritable <b>moment de partage</b>, qui renforce le lien entre la commune et ses habitants.</p>'
     +'<p>La municipalité tient à <b>remercier chaleureusement</b> toutes les personnes qui ont contribué à la réussite de cette belle journée : l\'<b>équipe du service périscolaire</b>, les <b>animateurs</b>, les <b>élus</b> et l\'ensemble des bonnes volontés mobilisées.</p>'
+    +'</div>'  // ferme la page 2
     // PARTIE 3 — nouvelle page
     +'<div class="p2"><div class="p2top"><span class="bd"></span><span class="tt">🎄 Noël des enfants — Compte-rendu complet (suite)</span></div>'
     +'<h2 class="red"><i></i>3 · Points d\'amélioration pour 2027</h2>'
